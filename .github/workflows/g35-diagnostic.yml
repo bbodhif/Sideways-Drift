@@ -1,0 +1,39 @@
+name: G35 build diagnostic
+on:
+  push:
+    branches:
+      - supabase-multiplayer
+    paths:
+      - .github/workflows/g35-diagnostic.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: supabase-multiplayer
+      - name: Add temporary G35 build error overlay
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'index.html';
+          let s = fs.readFileSync(p, 'utf8');
+          const old = 'const o=SD;SD=sd;const g=CP[nm]=grp(fn);';
+          const replacement = `const o=SD;SD=sd;let g;try{g=CP[nm]=grp(fn)}catch(e){SD=o;const msg='G35 build failed: '+(e&&e.stack||e);window.__g35BuildError=msg;console.error(msg);let el=document.getElementById('g35-build-error');if(!el){el=document.createElement('pre');el.id='g35-build-error';el.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;max-height:45vh;overflow:auto;background:#300;color:#fff;padding:12px;font:12px monospace;white-space:pre-wrap';document.body.appendChild(el)}el.textContent=msg;return}`;
+          const count = s.split(old).length - 1;
+          if (count !== 1) throw new Error('Expected exactly one LZ build statement; found ' + count);
+          s = s.replace(old, replacement);
+          fs.writeFileSync(p, s);
+          NODE
+      - name: Commit diagnostic patch and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Add temporary G35 build error diagnostics"
+          git push origin HEAD:supabase-multiplayer
+          git rm .github/workflows/g35-diagnostic.yml
+          git commit -m "Remove temporary G35 diagnostic workflow"
+          git push origin HEAD:supabase-multiplayer
