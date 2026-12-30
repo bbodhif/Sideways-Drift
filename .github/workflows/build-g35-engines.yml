@@ -50,3 +50,17 @@ jobs:
           git add index.html
           git commit -m '[g35-engine-build] Give G35 engine choices distinct power curves'
           git push origin supabase-multiplayer
+      - name: Package test build
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          printf '%s\\n' 'Sideways Drift G35 engine test build' 'Test copy only. Production site is unchanged.' > dist/README.txt
+          cd dist
+          zip -q -r ../sideways-drift-g35-test-build.zip .
+      - name: Upload test build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sideways-drift-g35-test-build
+          path: sideways-drift-g35-test-build.zip
+          if-no-files-found: error
+          retention-days: 14
