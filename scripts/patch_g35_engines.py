@@ -32,4 +32,4 @@ print("Updated G35 engine profiles: 5 distinct torque curves and engine characte
 
 # Trigger packaging after the build workflow update.
 
-# Workflow retrigger: package the already-applied G35 profiles on the development branch.
+# Re-run packaging after correcting the workflow's no-change commit handling.
