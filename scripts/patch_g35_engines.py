@@ -1,5 +1,7 @@
 from pathlib import Path
 
+# Build trigger: run the G35 engine patch after the workflow is installed.
+
 p = Path("index.html")
 s = p.read_text(encoding="utf-8")
 old = """  if(k===5){
