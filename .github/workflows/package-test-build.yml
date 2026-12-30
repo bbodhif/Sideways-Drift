@@ -1,36 +1,31 @@
 name: Package Sideways Drift test build
-
 on:
   push:
-    branches: [supabase-multiplayer]
+    branches:
+      - supabase-multiplayer
     paths:
-      - 'index.html'
-      - 'scripts/package-test-build.txt'
-  workflow_dispatch:
-
+      - index.html
+      - scripts/package-test-build.txt
 permissions:
   contents: read
-
 jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout work branch
+        uses: actions/checkout@v4
         with:
           ref: supabase-multiplayer
-      - name: Package browser test build
+      - name: Create ZIP
+        shell: bash
         run: |
           mkdir -p dist
           cp index.html dist/index.html
-          cat > dist/TEST-BUILD-README.txt <<'EOF'
-Sideways Drift - G35 engine test build
-Open index.html in a modern desktop browser for the most reliable test.
-This is a test copy from the supabase-multiplayer work branch.
-It is not the production website and does not change the live deployment.
-EOF
+          printf '%s\n' 'Sideways Drift G35 engine test build' 'Test copy only. Production site is unchanged.' > dist/README.txt
           cd dist
-          zip -qr ../sideways-drift-g35-test-build.zip .
-      - uses: actions/upload-artifact@v4
+          zip -q -r ../sideways-drift-g35-test-build.zip .
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
         with:
           name: sideways-drift-g35-test-build
           path: sideways-drift-g35-test-build.zip
