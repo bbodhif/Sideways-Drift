@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sideways Drift Diagnostics</title>
+<style>
+html,body{margin:0;height:100%;background:#101216;color:#f3f4f6;font:14px system-ui}
+#bar{height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;box-sizing:border-box;background:#1b1e24}
+button{background:#303640;color:white;border:1px solid #68717e;border-radius:7px;padding:8px 12px}
+#status{opacity:.8}iframe{width:100%;height:calc(100% - 48px);border:0;background:#111}
+</style></head><body>
+<div id="bar"><strong>Sideways Drift diagnostics</strong><button id="export">Export log</button><button id="clear">Clear log</button><span id="status">Starting recorder…</span></div>
+<iframe id="game" src="/index.html"></iframe>
+<script>
+(()=>{
+ const frame=document.getElementById('game'),status=document.getElementById('status');
+ const log={version:1,startedAt:new Date().toISOString(),events:[],errors:[],fps:[],dropped:0};
+ const max=20000,now=()=>Math.round(performance.now());
+ const clean=(v,n=160)=>String(v??'').replace(/[\\r\\n\\t]+/g,' ').slice(0,n);
+ function add(type,data={}){log.events.push({t:now(),type,...data});if(log.events.length>max){log.events.shift();log.dropped++}status.textContent=log.events.length+' events · '+log.errors.length+' errors'}
+ function install(){
+  try{
+   const w=frame.contentWindow,d=frame.contentDocument;
+   if(!d||!d.body)throw Error('Game document not ready');
+   ['pointerdown','pointerup','click','change','input','focusin','focusout','keydown','keyup'].forEach(type=>{
+    d.addEventListener(type,e=>{
+     const x=e.target?.closest?.('button,[role=button],input,select,textarea,[data-action],[id]')||e.target;
+     const item={tag:clean(x?.tagName,20),id:clean(x?.id,100),role:clean(x?.getAttribute?.('role'),30),label:clean(x?.getAttribute?.('aria-label')||x?.title||x?.innerText||x?.textContent,100)};
+     if(x?.type==='range'||x?.tagName==='SELECT'||x?.type==='checkbox'||x?.type==='radio')item.value=clean(x.value,50);
+     if(type==='keydown'||type==='keyup')item.key=clean(e.key,20);
+     add(type,{target:item,x:Number.isFinite(e.clientX)?Math.round(e.clientX):undefined,y:Number.isFinite(e.clientY)?Math.round(e.clientY):undefined});
+    },true);
+   });
+   w.addEventListener('error',e=>{const x={t:now(),message:clean(e.message,500),file:clean(e.filename,250),line:e.lineno||0,column:e.colno||0};log.errors.push(x);add('runtime-error',x)});
+   w.addEventListener('unhandledrejection',e=>{const x={t:now(),message:clean(e.reason?.stack||e.reason?.message||e.reason,900)};log.errors.push(x);add('unhandled-rejection',x)});
+   d.addEventListener('visibilitychange',()=>add('visibility',{hidden:d.hidden}));
+   let prev=performance.now(),count=0;
+   const tick=t=>{count++;if(t-prev>=1000){const fps=Math.round(count*1000/(t-prev));log.fps.push({t:now(),fps});if(log.fps.length>1800)log.fps.shift();add('performance',{fps});prev=t;count=0}w.requestAnimationFrame(tick)};
+   w.requestAnimationFrame(tick);
+   add('recorder-attached',{url:w.location.href,userAgent:w.navigator.userAgent,viewport:[w.innerWidth,w.innerHeight],dpr:w.devicePixelRatio});
+   status.textContent='Recording · '+log.events.length+' events';
+  }catch(e){status.textContent='Waiting for game: '+e.message;setTimeout(install,500)}
+ }
+ frame.addEventListener('load',()=>setTimeout(install,100));
+ document.getElementById('export').onclick=()=>{
+  const payload={app:'Sideways Drift',...log,exportedAt:new Date().toISOString()};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='sideways-drift-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ };
+ document.getElementById('clear').onclick=()=>{log.events=[];log.errors=[];log.fps=[];log.dropped=0;add('log-cleared')};
+})();
+</script></body></html>
