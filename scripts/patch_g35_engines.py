@@ -4,6 +4,20 @@ from pathlib import Path
 
 p = Path("index.html")
 s = p.read_text(encoding="utf-8")
+
+# The G35 is lazily created by LZ(), but it must also be switched on/off
+# with the other vehicle groups after the selected vehicle has been built.
+old_visibility = "CP.mus.visible=B.veh===4;{const SM_="
+new_visibility = "CP.mus.visible=B.veh===4;CP.g35c.visible=B.veh===15;{const SM_="
+if old_visibility in s:
+    s = s.replace(old_visibility, new_visibility, 1)
+    p.write_text(s, encoding="utf-8")
+    print("Added G35 selected-vehicle visibility switch.")
+elif new_visibility in s:
+    print("G35 selected-vehicle visibility switch already present.")
+else:
+    raise SystemExit("Expected vehicle visibility block not found; refusing to patch.")
+
 old = """  if(k===5){
     const N=[[0,90],[900,145],[1800,220],[2800,270],[3800,285],[4800,286],[5600,278],[6200,260],[6800,225],[7200,170],[7500,80]];
     return {...CARV,GEARS:at?[3.79,2.32,1.62,1.27,1.00,.79]:[3.79,2.32,1.62,1.27,1.00,.79],FINAL:3.54,LIMIT:7200+rv,m:1540,a:1.12,b:1.43,Iz:2850,Ix:560,Iy:2180,h:.49,Mu:40,kf:43000,kr:36000,af:14500,ar:7800,Gf:1.60,Gr:1.78,Fb:1.16,Iw:2.8,If:1.35,Ie:.17*fw,cap:1800,idle:720,drag:.47,df:.035,lock:Math.min(1.12,.98*(lk||1)),tw:.055,sh:at?.27:.16,cutT:.035,kt:230000,asp:0,lag:1.0*[1,1.12,1.4][T],lk:gl,TQ:q(N)};
