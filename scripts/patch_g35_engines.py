@@ -22,7 +22,10 @@ new = """  if(k===5){
     return {...CARV,GEARS:at?[3.79,2.32,1.62,1.27,1.00,.79]:[3.79,2.32,1.62,1.27,1.00,.79],FINAL:3.54,LIMIT:[7200,7300,7500,7800,8000][e]+rv,m:1540+(boosted?55:0),a:1.12,b:1.43,Iz:2850,Ix:560,Iy:2180,h:.49,Mu:40,kf:43000,kr:36000,af:14500,ar:7800,Gf:1.60,Gr:1.78,Fb:1.16,Iw:2.8,If:1.35,Ie:[.17,.16,.145,.22,.27][e]*fw,cap:[1800,1900,2100,2700,3300][e],idle:boosted?850:720,drag:.47,df:.035,lock:Math.min(1.12,.98*(lk||1)),tw:.055,sh:at?.27:boosted?.24:.16,cutT:.035,kt:230000,asp:boosted?0:1,lag:[1,1,1,1.35,1.55][e]*[1,1.12,1.4][T],lk:gl,TQ:q(N)};
   }"""
 if old not in s:
-    raise SystemExit("Expected G35 engine block not found; refusing to patch.")
+    if new in s:
+        print("G35 engine profiles already applied; no source patch needed.")
+        raise SystemExit(0)
+    raise SystemExit("Expected G35 engine block not found and updated block is absent; refusing to patch.")
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
 print("Updated G35 engine profiles: 5 distinct torque curves and engine characteristics.")
