@@ -1,0 +1,31 @@
+name: Validate Sideways Drift
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract game archive
+        run: unzip -q Sideways_Drift_G35_Coupe_runtime_fix2_Netlify.zip -d game-source
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          mapfile -d '' files < <(find game-source -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo 'No JavaScript files found to syntax-check.'
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Checking $file"
+            node --check "$file"
+          done
