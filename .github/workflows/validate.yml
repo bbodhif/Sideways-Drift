@@ -17,14 +17,59 @@ jobs:
           node-version: 22
       - name: Extract game archive
         run: unzip -q Sideways_Drift_G35_Coupe_runtime_fix2_Netlify.zip -d game-source
-      - name: Inventory project files
+      - name: Check inline JavaScript in index.html
         run: |
-          echo "File count:"
-          find game-source -type f | wc -l
-          echo "Project file inventory:"
-          find game-source -type f -printf '%P (%s bytes)\n' | sort
-          echo "Top-level directories:"
-          find game-source -maxdepth 2 -type d | sort
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.capture = False
+                  self.current = []
+                  self.items = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      self.capture = not attrs.get("src")
+                      self.current = []
+
+              def handle_data(self, data):
+                  if self.capture:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.capture:
+                      self.items.append("".join(self.current))
+                      self.capture = False
+                      self.current = []
+
+          path = Path("game-source/index.html")
+          if not path.exists():
+              candidates = list(Path("game-source").rglob("index.html"))
+              if len(candidates) != 1:
+                  raise SystemExit(f"Expected one index.html, found {len(candidates)}")
+              path = candidates[0]
+
+          parser = Scripts()
+          parser.feed(path.read_text(encoding="utf-8"))
+          scripts = [s for s in parser.items if s.strip()]
+          if not scripts:
+              raise SystemExit("No inline JavaScript found")
+          out = Path("/tmp/sideways-inline")
+          out.mkdir(exist_ok=True)
+          for i, script in enumerate(scripts, 1):
+              target = out / f"script-{i}.js"
+              target.write_text(script, encoding="utf-8")
+              print(f"Extracted inline script {i}: {len(script)} characters")
+          print(f"Found {len(scripts)} inline scripts")
+          PY
+          for file in /tmp/sideways-inline/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
       - name: Upload extracted source for inspection
         uses: actions/upload-artifact@v4
         with:
