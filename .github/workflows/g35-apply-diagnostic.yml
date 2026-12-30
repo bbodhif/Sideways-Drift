@@ -1,0 +1,40 @@
+name: G35 applyBuild diagnostics
+on:
+  push:
+    branches:
+      - supabase-multiplayer
+    paths:
+      - .github/workflows/g35-apply-diagnostic.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: supabase-multiplayer
+      - name: Catch exceptions that stop the render loop
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'index.html';
+          let s = fs.readFileSync(p, 'utf8');
+          const a = 'function applyBuild(){if(B.map===1)';
+          const b = 'if(!menu)bake()}';
+          if (s.split(a).length !== 2) throw new Error('applyBuild opening not unique');
+          if (s.split(b).length !== 2) throw new Error('applyBuild ending not unique');
+          s = s.replace(a, 'function applyBuild(){try{if(B.map===1)');
+          s = s.replace(b, "if(!menu)bake()}catch(e){const msg='applyBuild failed: '+(e&&e.stack||e);window.__g35ApplyError=msg;console.error(msg);let el=document.getElementById('g35-build-error');if(!el){el=document.createElement('pre');el.id='g35-build-error';el.style.cssText='position:fixed;z-index:999999;left:8px;right:8px;bottom:8px;max-height:45vh;overflow:auto;background:#300;color:#fff;padding:12px;font:12px monospace;white-space:pre-wrap';document.body.appendChild(el)}el.textContent=msg}}");
+          fs.writeFileSync(p, s);
+          NODE
+      - name: Commit patch and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Catch G35 applyBuild runtime errors"
+          git push origin HEAD:supabase-multiplayer
+          git rm .github/workflows/g35-apply-diagnostic.yml
+          git commit -m "Remove temporary applyBuild diagnostic workflow"
+          git push origin HEAD:supabase-multiplayer
