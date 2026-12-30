@@ -1,0 +1,52 @@
+name: Build G35 engine profiles
+
+on:
+  push:
+    branches: [supabase-multiplayer]
+    paths:
+      - 'scripts/patch_g35_engines.py'
+      - 'index.html'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: "!contains(github.event.head_commit.message, '[g35-engine-build]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: supabase-multiplayer
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Apply G35 engine profiles
+        run: python scripts/patch_g35_engines.py
+      - name: Validate inline scripts
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class P(HTMLParser):
+              def __init__(self): super().__init__(); self.on=False; self.buf=[]; self.items=[]
+              def handle_starttag(self,t,a):
+                  if t=='script': self.on=not dict(a).get('src'); self.buf=[]
+              def handle_data(self,d):
+                  if self.on: self.buf.append(d)
+              def handle_endtag(self,t):
+                  if t=='script' and self.on: self.items.append(''.join(self.buf)); self.on=False
+          p=P(); p.feed(Path('index.html').read_text())
+          Path('/tmp/js').mkdir(exist_ok=True)
+          for i,x in enumerate(p.items):
+              if x.strip(): Path(f'/tmp/js/{i}.js').write_text(x)
+          PY
+          for f in /tmp/js/*.js; do node --check "$f"; done
+      - name: Commit built source
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          git commit -m '[g35-engine-build] Give G35 engine choices distinct power curves'
+          git push origin supabase-multiplayer
