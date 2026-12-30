@@ -3,6 +3,8 @@ name: Materialize game source on work branch
 on:
   push:
     branches: [supabase-multiplayer]
+    paths:
+      - 'Sideways_Drift_G35_Coupe_runtime_fix2_Netlify.zip'
 
 permissions:
   contents: write
