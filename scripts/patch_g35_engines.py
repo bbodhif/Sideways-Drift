@@ -26,3 +26,5 @@ if old not in s:
 s=s.replace(old,new,1)
 p.write_text(s,encoding="utf-8")
 print("Updated G35 engine profiles: 5 distinct torque curves and engine characteristics.")
+
+# Trigger packaging after the build workflow update.
