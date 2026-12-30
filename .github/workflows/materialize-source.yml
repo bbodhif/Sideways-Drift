@@ -1,0 +1,31 @@
+name: Materialize game source on work branch
+
+on:
+  push:
+    branches: [supabase-multiplayer]
+
+permissions:
+  contents: write
+
+jobs:
+  materialize:
+    if: "!contains(github.event.head_commit.message, '[source-import]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: supabase-multiplayer
+          fetch-depth: 0
+      - name: Extract original game
+        run: |
+          unzip -q Sideways_Drift_G35_Coupe_runtime_fix2_Netlify.zip -d /tmp/game
+          FILE="$(find /tmp/game -name index.html -print -quit)"
+          test -n "$FILE"
+          cp "$FILE" index.html
+      - name: Commit editable source to work branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "[source-import] Materialize editable game source" || exit 0
+          git push origin supabase-multiplayer
